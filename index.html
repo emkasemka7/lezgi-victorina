@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>История лезгин — викторина</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100%;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Georgia, serif;
+            background: #0f1419;
+            color: #e8ede9;
+            padding: 1.5rem;
+            line-height: 1.5;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* ===== НЕЙРОННЫЙ ФОН ===== */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: auto;
+            display: block;
+            cursor: crosshair;
+        }
+
+        /* ===== "МАТОВОЕ СТЕКЛО" БЕЗ backdrop-filter ===== */
+        .glass {
+            background:
+                linear-gradient(180deg,
+                    rgba(38, 52, 64, 0.72) 0%,
+                    rgba(20, 30, 38, 0.78) 100%);
+            border: 1px solid rgba(160, 220, 240, 0.18);
+            box-shadow:
+                0 20px 60px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+        }
+
+        .quiz-container {
+            position: relative;
+            z-index: 2;
+            max-width: 950px;
+            margin: 0 auto;
+            border-radius: 1.8rem;
+            padding: 2.2rem 2rem 2.5rem;
+            overflow: hidden;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-16px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes glowPulse {
+            0%, 100% { box-shadow: 0 0 0 rgba(110, 220, 200, 0); }
+            50% { box-shadow: 0 0 26px rgba(110, 220, 200, 0.45); }
+        }
+
+        @keyframes breathe {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes softGlow {
+            0%, 100% { box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255,255,255,0.05); }
+            50% { box-shadow: 0 4px 24px rgba(110, 220, 200, 0.18), inset 0 1px 0 rgba(255,255,255,0.08); }
+        }
+
+        .fade-in-up { animation: fadeInUp 0.55s ease both; }
+        .fade-in { animation: fadeIn 0.5s ease both; }
+        .pop-in { animation: popIn 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+
+        /* ===== ГЛАВНОЕ МЕНЮ ===== */
+        #mainMenu {
+            text-align: center;
+            animation: fadeInUp 0.6s ease both;
+        }
+
+        .menu-title {
+            font-size: 2.6rem;
+            font-weight: 700;
+            color: #a8e8dc;
+            margin-bottom: 2rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 0 30px rgba(110, 220, 200, 0.35), 0 0 60px rgba(110, 220, 200, 0.15);
+            animation: breathe 5s ease-in-out infinite;
+        }
+
+        .menu-levels {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-width: 480px;
+            margin: 0 auto 2rem;
+        }
+
+        .menu-btn {
+            background:
+                linear-gradient(180deg,
+                    rgba(38, 52, 64, 0.7) 0%,
+                    rgba(22, 32, 40, 0.78) 100%);
+            border: 1.5px solid rgba(140, 200, 220, 0.35);
+            color: #c8e8e4;
+            padding: 1.1rem 1.5rem;
+            border-radius: 1rem;
+            font-size: 1.05rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.35s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: inherit;
+            text-align: left;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255,255,255,0.06);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(110, 220, 200, 0.1), transparent);
+            transition: left 0.7s ease;
+        }
+
+        .menu-btn:hover::before {
+            left: 100%;
+        }
+
+        .menu-btn:hover {
+            border-color: rgba(140, 230, 210, 0.7);
+            background:
+                linear-gradient(180deg,
+                    rgba(45, 65, 78, 0.85) 0%,
+                    rgba(28, 42, 52, 0.9) 100%);
+            color: #e0fffa;
+            transform: translateY(-3px);
+            box-shadow:
+                0 10px 30px rgba(0, 0, 0, 0.4),
+                0 0 24px rgba(110, 220, 200, 0.18);
+        }
+
+        .menu-btn .level-num {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-right: 1.1rem;
+            min-width: 40px;
+            text-align: center;
+            border-right: 1.5px solid rgba(140, 200, 220, 0.3);
+            padding-right: 1.1rem;
+            color: #6ee0c8;
+            text-shadow: 0 0 16px rgba(110, 220, 200, 0.4);
+        }
+
+        .menu-btn .level-desc {
+            flex: 1;
+            font-size: 0.95rem;
+        }
+
+        .menu-btn .level-desc strong {
+            display: block;
+            font-size: 1.08rem;
+            margin-bottom: 0.15rem;
+            letter-spacing: 0.4px;
+        }
+
+        .menu-btn .level-desc span {
+            font-size: 0.82rem;
+            opacity: 0.7;
+            font-weight: 400;
+            font-style: italic;
+            color: #7ba6a0;
+        }
+
+        /* ===== УВЕДОМЛЕНИЕ С РЕКВИЗИТАМИ ===== */
+        .support-notice {
+            margin: 2rem auto 0;
+            max-width: 520px;
+            background:
+                linear-gradient(180deg,
+                    rgba(38, 52, 64, 0.65) 0%,
+                    rgba(20, 30, 38, 0.72) 100%);
+            border: 1px solid rgba(140, 200, 220, 0.22);
+            border-radius: 1rem;
+            padding: 1.2rem 1.5rem;
+            text-align: center;
+            box-shadow:
+                0 8px 26px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            animation: softGlow 4s ease-in-out infinite;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .support-notice::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 70%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #6ee0c8, transparent);
+            opacity: 0.7;
+        }
+
+        .support-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            color: #7ba6a0;
+            margin-bottom: 0.7rem;
+            font-weight: 600;
+        }
+
+        .support-req {
+            font-family: 'Courier New', monospace;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #a8e8dc;
+            letter-spacing: 1.5px;
+            margin-bottom: 0.3rem;
+            text-shadow: 0 0 18px rgba(110, 220, 200, 0.4);
+        }
+
+        .support-author {
+            font-size: 0.95rem;
+            color: #c8dcd8;
+            letter-spacing: 0.5px;
+            margin-top: 0.4rem;
+        }
+
+        .support-author strong {
+            color: #6ee0c8;
+            font-weight: 600;
+        }
+
+        .support-thanks {
+            margin-top: 0.9rem;
+            padding-top: 0.8rem;
+            border-top: 1px dashed rgba(140, 200, 220, 0.2);
+            font-size: 0.82rem;
+            color: #7ba6a0;
+            font-style: italic;
+            letter-spacing: 0.3px;
+        }
+
+        /* ===== ИНТЕРФЕЙС ВИКТОРИНЫ ===== */
+        #quizScreen {
+            display: none;
+            animation: fadeIn 0.5s ease both;
+        }
+
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+
+        .back-btn {
+            background: rgba(20, 30, 38, 0.55);
+            border: 1.5px solid rgba(140, 200, 220, 0.35);
+            color: #a8c8c4;
+            padding: 0.55rem 1.3rem;
+            border-radius: 0.7rem;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.88rem;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            letter-spacing: 0.3px;
+        }
+
+        .back-btn:hover {
+            background: rgba(110, 220, 200, 0.12);
+            border-color: rgba(140, 230, 210, 0.7);
+            color: #e0fffa;
+            transform: translateX(-3px);
+            box-shadow: 0 0 20px rgba(110, 220, 200, 0.15);
+        }
+
+        h1 {
+            font-size: 1.9rem;
+            text-align: center;
+            font-weight: 700;
+            color: #a8e8dc;
+            margin-bottom: 1.5rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 0 26px rgba(110, 220, 200, 0.3);
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(140, 200, 220, 0.18);
+        }
+
+        .info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background:
+                linear-gradient(180deg,
+                    rgba(38, 52, 64, 0.7) 0%,
+                    rgba(22, 32, 40, 0.78) 100%);
+            padding: 0.8rem 1.4rem;
+            border-radius: 0.8rem;
+            margin-bottom: 2rem;
+            font-weight: 500;
+            color: #a8c8c4;
+            animation: slideIn 0.45s ease both;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            border: 1px solid rgba(140, 200, 220, 0.18);
+            font-size: 0.92rem;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        .score {
+            background: rgba(110, 220, 200, 0.18);
+            color: #6ee0c8;
+            padding: 0.3rem 1.2rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            border: 1px solid rgba(110, 220, 200, 0.3);
+        }
+
+        .level-badge {
+            background: rgba(140, 200, 220, 0.1);
+            padding: 0.3rem 1.2rem;
+            border-radius: 0.5rem;
+            color: #9ac8d4;
+            border: 1px solid rgba(140, 200, 220, 0.15);
+            letter-spacing: 0.3px;
+        }
+
+        .question-area {
+            background:
+                linear-gradient(180deg,
+                    rgba(30, 44, 55, 0.72) 0%,
+                    rgba(15, 25, 32, 0.82) 100%);
+            border-radius: 1.1rem;
+            padding: 1.8rem 2rem;
+            margin-bottom: 2rem;
+            border-left: 3px solid #6ee0c8;
+            border-top: 1px solid rgba(160, 220, 240, 0.15);
+            border-right: 1px solid rgba(160, 220, 240, 0.15);
+            border-bottom: 1px solid rgba(160, 220, 240, 0.15);
+            animation: fadeInUp 0.55s ease both;
+            box-shadow:
+                inset 0 0 40px rgba(0, 0, 0, 0.2),
+                0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .question-text {
+            font-size: 1.35rem;
+            font-weight: 500;
+            margin-bottom: 0.75rem;
+            color: #d8eee9;
+            line-height: 1.5;
+            letter-spacing: 0.2px;
+        }
+
+        .question-hint {
+            font-size: 0.85rem;
+            color: #6a8a86;
+            margin-top: 0.3rem;
+            font-style: italic;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin: 1.8rem 0 1.2rem;
+        }
+
+        .option-btn {
+            background: rgba(20, 30, 38, 0.55);
+            border: 1.5px solid rgba(140, 200, 220, 0.22);
+            padding: 1rem 1.5rem;
+            border-radius: 0.8rem;
+            font-size: 1.02rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.28s ease;
+            font-weight: 400;
+            color: #c8dcd8;
+            font-family: inherit;
+            animation: slideIn 0.4s ease both;
+            letter-spacing: 0.2px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255,255,255,0.03);
+        }
+
+        .option-btn:nth-child(1) { animation-delay: 0.05s; }
+        .option-btn:nth-child(2) { animation-delay: 0.1s; }
+        .option-btn:nth-child(3) { animation-delay: 0.15s; }
+        .option-btn:nth-child(4) { animation-delay: 0.2s; }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(30, 50, 55, 0.75);
+            border-color: rgba(110, 220, 200, 0.55);
+            transform: translateX(6px);
+            color: #e8fffa;
+            box-shadow:
+                0 0 22px rgba(110, 220, 200, 0.15),
+                inset 0 0 20px rgba(110, 220, 200, 0.05);
+        }
+
+        .option-btn.correct:disabled {
+            background: rgba(30, 90, 70, 0.6);
+            border-color: #6ee0a8;
+            color: #b0ffd8;
+            font-weight: 600;
+            animation: glowPulse 0.8s ease;
+            box-shadow: 0 0 26px rgba(110, 220, 168, 0.3);
+        }
+
+        .option-btn.wrong:disabled {
+            background: rgba(90, 30, 40, 0.6);
+            border-color: #e06e8a;
+            color: #ffb0c0;
+            font-weight: 600;
+            box-shadow: 0 0 20px rgba(224, 110, 138, 0.2);
+        }
+
+        .option-btn:disabled {
+            opacity: 0.9;
+            cursor: default;
+        }
+
+        .feedback-message {
+            font-size: 1rem;
+            padding: 0.75rem 1.2rem;
+            border-radius: 0.6rem;
+            margin: 0.5rem 0 1rem;
+            background: rgba(30, 45, 55, 0.75);
+            color: #c8dcd8;
+            font-weight: 500;
+            display: inline-block;
+            animation: popIn 0.4s ease both;
+            border: 1px solid rgba(140, 200, 220, 0.2);
+            letter-spacing: 0.2px;
+        }
+
+        .next-btn {
+            background: linear-gradient(135deg, rgba(110, 220, 200, 0.9), rgba(60, 160, 190, 0.9));
+            border: none;
+            color: #0a1418;
+            font-size: 1.05rem;
+            font-weight: 700;
+            padding: 0.9rem 2.5rem;
+            border-radius: 0.7rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 0.5rem;
+            box-shadow: 0 6px 22px rgba(60, 160, 190, 0.3);
+            font-family: inherit;
+            letter-spacing: 0.5px;
+        }
+
+        .next-btn:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(130, 240, 220, 1), rgba(80, 190, 220, 1));
+            transform: translateY(-2px);
+            box-shadow:
+                0 10px 30px rgba(60, 160, 190, 0.45),
+                0 0 30px rgba(110, 220, 200, 0.3);
+        }
+
+        .next-btn:disabled {
+            background: rgba(50, 65, 70, 0.6);
+            color: rgba(200, 220, 216, 0.4);
+            box-shadow: none;
+            transform: none;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .result-message {
+            font-size: 1.2rem;
+            text-align: center;
+            padding: 2.2rem;
+            background:
+                linear-gradient(180deg,
+                    rgba(30, 44, 55, 0.72) 0%,
+                    rgba(15, 25, 32, 0.82) 100%);
+            border-radius: 1.1rem;
+            margin-top: 1rem;
+            font-weight: 500;
+            animation: popIn 0.55s ease both;
+            color: #c8dcd8;
+            border: 1px solid rgba(140, 200, 220, 0.2);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        .result-message .score-big {
+            font-size: 3rem;
+            font-weight: 700;
+            margin: 0.8rem 0;
+            color: #6ee0c8;
+            text-shadow: 0 0 34px rgba(110, 220, 200, 0.45);
+        }
+
+        .result-message .grade-text {
+            font-size: 1rem;
+            color: #9ac8d4;
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.3px;
+        }
+
+        .restart-level-btn {
+            background: linear-gradient(135deg, rgba(110, 220, 200, 0.9), rgba(60, 160, 190, 0.9));
+            border: none;
+            color: #0a1418;
+            padding: 0.8rem 2rem;
+            border-radius: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.98rem;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            letter-spacing: 0.4px;
+            box-shadow: 0 6px 22px rgba(60, 160, 190, 0.3);
+        }
+
+        .restart-level-btn:hover {
+            background: linear-gradient(135deg, rgba(130, 240, 220, 1), rgba(80, 190, 220, 1));
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(60, 160, 190, 0.45);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 0.8rem; }
+            .quiz-container { padding: 1.2rem 1rem 1.8rem; }
+            .menu-title { font-size: 1.8rem; letter-spacing: 1px; }
+            .question-area { padding: 1.2rem 1rem 1.5rem; }
+            .question-text { font-size: 1.1rem; }
+            .option-btn { font-size: 0.92rem; padding: 0.8rem 1.1rem; }
+            .next-btn { width: 100%; }
+            .info-bar { flex-direction: column; align-items: stretch; text-align: center; }
+            .support-req { font-size: 1.05rem; letter-spacing: 1px; }
+            .support-notice { padding: 1rem 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bgCanvas"></canvas>
+
+    <div class="quiz-container glass">
+
+        <!-- ==================== ГЛАВНОЕ МЕНЮ ==================== -->
+        <div id="mainMenu">
+            <div class="menu-title">История лезгин</div>
+
+            <div class="menu-levels">
+                <button class="menu-btn" data-level="1">
+                    <span class="level-num">1</span>
+                    <span class="level-desc">
+                        <strong>Базовый уровень</strong>
+                        <span>Простые вопросы для знакомства с темой</span>
+                    </span>
+                </button>
+                <button class="menu-btn" data-level="2">
+                    <span class="level-num">2</span>
+                    <span class="level-desc">
+                        <strong>Средний уровень</strong>
+                        <span>Вопросы посложнее — золотая середина</span>
+                    </span>
+                </button>
+                <button class="menu-btn" data-level="3">
+                    <span class="level-num">3</span>
+                    <span class="level-desc">
+                        <strong>Сложный уровень</strong>
+                        <span>Для увлечённых историей и этнографией лезгин</span>
+                    </span>
+                </button>
+            </div>
+
+            <!-- ===== УВЕДОМЛЕНИЕ С РЕКВИЗИТАМИ ===== -->
+            <div class="support-notice">
+                <div class="support-label">Поддержать автора</div>
+                <div class="support-req">2200 3961 1844 6463</div>
+                <div class="support-author"><strong>Эмиль Х.</strong> — Т-Банк</div>
+                <div class="support-thanks">Спасибо за вашу поддержку</div>
+            </div>
+        </div>
+
+        <!-- ==================== ЭКРАН ВИКТОРИНЫ ==================== -->
+        <div id="quizScreen">
+            <div class="quiz-header">
+                <button class="back-btn" id="backBtn">← В главное меню</button>
+            </div>
+
+            <h1>История лезгин</h1>
+
+            <div class="info-bar">
+                <span class="level-badge" id="levelDisplay">Уровень 1</span>
+                <span class="score" id="scoreDisplay">Счёт: 0 / 0</span>
+            </div>
+
+            <div id="quizContent">
+                <div class="question-area">
+                    <div class="question-text" id="questionText">Загрузка вопроса...</div>
+                    <div class="question-hint" id="questionHint"></div>
+                    <div class="options" id="optionsContainer"></div>
+                    <div class="feedback-message hidden" id="feedbackMessage"></div>
+                    <button class="next-btn" id="nextBtn" disabled>Следующий вопрос</button>
+                </div>
+            </div>
+
+            <div id="resultMessage" class="result-message hidden"></div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==================== НЕЙРОННЫЙ ФОН ====================
+        (function() {
+            const canvas = document.getElementById('bgCanvas');
+            const ctx = canvas.getContext('2d');
+
+            let width, height;
+            let neurons = [];
+            let clickNeurons = [];
+
+            const BASE_NEURON_COUNT = 70;
+            const MAX_CLICK_NEURONS = 40;
+            const CONNECT_DISTANCE = 150;
+            const CLICK_NEURON_LIFE = 5;
+
+            const PALETTE = [
+                { r: 110, g: 220, b: 200 },
+                { r: 90,  g: 180, b: 220 },
+                { r: 140, g: 180, b: 230 },
+                { r: 100, g: 240, b: 220 },
+                { r: 130, g: 200, b: 255 }
+            ];
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                if (neurons.length === 0) initNeurons();
+            }
+
+            function initNeurons() {
+                neurons = [];
+                for (let i = 0; i < BASE_NEURON_COUNT; i++) {
+                    neurons.push(createNeuron());
+                }
+            }
+
+            function createNeuron() {
+                const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+                return {
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: 1.5 + Math.random() * 2.2,
+                    vx: (Math.random() - 0.5) * 0.4,
+                    vy: (Math.random() - 0.5) * 0.4,
+                    color: color,
+                    alpha: 0.55 + Math.random() * 0.35,
+                    pulse: Math.random() * Math.PI * 2,
+                    pulseSpeed: 0.02 + Math.random() * 0.03,
+                    pushX: 0,
+                    pushY: 0,
+                    life: null,
+                    maxLife: null
+                };
+            }
+
+            function spawnClickNeuron(x, y) {
+                if (clickNeurons.length >= MAX_CLICK_NEURONS) {
+                    clickNeurons.shift();
+                }
+                const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+                const n = {
+                    x: x,
+                    y: y,
+                    r: 2.5 + Math.random() * 2,
+                    vx: (Math.random() - 0.5) * 0.5,
+                    vy: (Math.random() - 0.5) * 0.5,
+                    color: color,
+                    alpha: 1.0,
+                    pulse: 0,
+                    pulseSpeed: 0.06,
+                    pushX: 0,
+                    pushY: 0,
+                    life: CLICK_NEURON_LIFE,
+                    maxLife: CLICK_NEURON_LIFE
+                };
+                clickNeurons.push(n);
+            }
+
+            function updateNeurons() {
+                const all = neurons.concat(clickNeurons);
+
+                for (let i = 0; i < all.length; i++) {
+                    const n = all[i];
+
+                    n.x += n.pushX;
+                    n.y += n.pushY;
+                    n.pushX *= 0.88;
+                    n.pushY *= 0.88;
+
+                    n.x += n.vx;
+                    n.y += n.vy;
+
+                    if (n.x < 0) { n.x = 0; n.vx = Math.abs(n.vx); }
+                    if (n.x > width) { n.x = width; n.vx = -Math.abs(n.vx); }
+                    if (n.y < 0) { n.y = 0; n.vy = Math.abs(n.vy); }
+                    if (n.y > height) { n.y = height; n.vy = -Math.abs(n.vy); }
+
+                    n.pulse += n.pulseSpeed;
+                }
+
+                const MIN_DIST = 42;
+                for (let i = 0; i < all.length; i++) {
+                    const a = all[i];
+                    for (let j = i + 1; j < all.length; j++) {
+                        const b = all[j];
+                        const dx = b.x - a.x;
+                        const dy = b.y - a.y;
+                        const distSq = dx * dx + dy * dy;
+                        if (distSq < MIN_DIST * MIN_DIST && distSq > 0.01) {
+                            const dist = Math.sqrt(distSq);
+                            const nx = dx / dist;
+                            const ny = dy / dist;
+                            const overlap = MIN_DIST - dist;
+                            const force = overlap * 0.02;
+
+                            a.pushX -= nx * force;
+                            a.pushY -= ny * force;
+                            b.pushX += nx * force;
+                            b.pushY += ny * force;
+                        }
+                    }
+                }
+
+                for (const n of all) {
+                    const speedSq = n.vx * n.vx + n.vy * n.vy;
+                    const maxSpeed = 0.6;
+                    if (speedSq > maxSpeed * maxSpeed) {
+                        const speed = Math.sqrt(speedSq);
+                        n.vx = (n.vx / speed) * maxSpeed;
+                        n.vy = (n.vy / speed) * maxSpeed;
+                    }
+                }
+
+                for (let i = clickNeurons.length - 1; i >= 0; i--) {
+                    const n = clickNeurons[i];
+                    n.life -= 1 / 60;
+                    n.alpha = Math.max(0, n.life / n.maxLife);
+                    if (n.life <= 0) {
+                        clickNeurons.splice(i, 1);
+                    }
+                }
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, width, height);
+
+                const bgGrad = ctx.createRadialGradient(
+                    width * 0.5, height * 0.5, 0,
+                    width * 0.5, height * 0.5, Math.max(width, height) * 0.8
+                );
+                bgGrad.addColorStop(0, '#0d1420');
+                bgGrad.addColorStop(0.55, '#0a1018');
+                bgGrad.addColorStop(1, '#05080c');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.globalCompositeOperation = 'lighter';
+
+                const all = neurons.concat(clickNeurons);
+
+                for (let i = 0; i < all.length; i++) {
+                    const a = all[i];
+                    for (let j = i + 1; j < all.length; j++) {
+                        const b = all[j];
+                        const dx = b.x - a.x;
+                        const dy = b.y - a.y;
+                        const distSq = dx * dx + dy * dy;
+                        const maxDistSq = CONNECT_DISTANCE * CONNECT_DISTANCE;
+
+                        if (distSq < maxDistSq) {
+                            const dist = Math.sqrt(distSq);
+                            const strength = 1 - dist / CONNECT_DISTANCE;
+
+                            const cr = (a.color.r + b.color.r) >> 1;
+                            const cg = (a.color.g + b.color.g) >> 1;
+                            const cb = (a.color.b + b.color.b) >> 1;
+
+                            const alphaA = a.alpha !== undefined ? a.alpha : 1;
+                            const alphaB = b.alpha !== undefined ? b.alpha : 1;
+                            const lineAlpha = strength * 0.35 * alphaA * alphaB;
+
+                            if (lineAlpha > 0.01) {
+                                ctx.beginPath();
+                                ctx.moveTo(a.x, a.y);
+                                ctx.lineTo(b.x, b.y);
+                                ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, ${lineAlpha})`;
+                                ctx.lineWidth = 0.7 + strength * 0.8;
+                                ctx.stroke();
+                            }
+                        }
+                    }
+                }
+
+                for (const n of all) {
+                    const pulseR = n.r * (1 + Math.sin(n.pulse) * 0.3);
+                    const alpha = n.alpha !== undefined ? n.alpha : 1;
+
+                    const grad = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, pulseR * 5);
+                    grad.addColorStop(0, `rgba(${n.color.r}, ${n.color.g}, ${n.color.b}, ${0.45 * alpha})`);
+                    grad.addColorStop(0.4, `rgba(${n.color.r}, ${n.color.g}, ${n.color.b}, ${0.12 * alpha})`);
+                    grad.addColorStop(1, `rgba(${n.color.r}, ${n.color.g}, ${n.color.b}, 0)`);
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(n.x, n.y, pulseR * 5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(n.x, n.y, pulseR, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(${n.color.r}, ${n.color.g}, ${n.color.b}, ${alpha})`;
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(n.x, n.y, pulseR * 0.4, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${0.7 * alpha})`;
+                    ctx.fill();
+                }
+
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            function loop() {
+                updateNeurons();
+                draw();
+                requestAnimationFrame(loop);
+            }
+
+            canvas.addEventListener('click', (e) => {
+                if (e.target === canvas) {
+                    spawnClickNeuron(e.clientX, e.clientY);
+                }
+            });
+
+            document.body.addEventListener('click', (e) => {
+                if (e.target === canvas) return;
+                if (e.target.closest('.quiz-container')) return;
+                spawnClickNeuron(e.clientX, e.clientY);
+            });
+
+            window.addEventListener('resize', resize);
+            resize();
+            loop();
+        })();
+
+        // ==================== БАНК ВОПРОСОВ ====================
+        const questions = {
+            1: [
+                { text: "Как в древних источниках (греческих, арабских, грузинских) чаще всего называли предков лезгин?", options: ["Леги / леки", "Албаны", "Утии", "Гаргары"], correct: 0 },
+                { text: "Какое государственное образование V–XVI веков охватывало в основном ареал расселения лезгиноязычных народов?", options: ["Лакз", "Ширван", "Хазарский каганат", "Аварское ханство"], correct: 0 },
+                { text: "Самоназвание лезгин в единственном числе звучит как:", options: ["Лезги", "Лакец", "Лек", "Агул"], correct: 0 },
+                { text: "Какой город считается «главным городом страны лезгин» по свидетельству арабского географа Закарии Казвини (XIII в.)?", options: ["Цахур", "Ахты", "Дербент", "Куба"], correct: 0 },
+                { text: "В каком веке впервые в письменных источниках встречается термин «Лезгистан» (в общедагестанском значении)?", options: ["XIII век", "IX век", "XV век", "XI век"], correct: 0 },
+                { text: "К какому языку относится лезгинский язык?", options: ["Нахско-дагестанская семья", "Тюркская семья", "Индоевропейская семья", "Картвельская семья"], correct: 0 },
+                { text: "Как называется кодекс чести лезгинского общества?", options: ["Лезгивал", "Адат", "Шариат", "Яса"], correct: 0 },
+                { text: "К какому течению ислама относится большинство верующих лезгин?", options: ["Суннизм шафиитского мазхаба", "Шиизм джафаритского мазхаба", "Хариджизм", "Суфизм"], correct: 0 }
+            ],
+            2: [
+                { text: "Какой исследователь отождествлял древних леков с лезгинами и писал: «Лезгины, лиги, леки сообщили имя своё горному хребту...»?", options: ["П. К. Услар", "Ю. Клапрот", "Л. И. Лавров", "К. В. Тревер"], correct: 0 },
+                { text: "Согласно арабскому путешественнику Абу Хамиду аль-Гарнати (XII в.), какой язык упоминается среди местных языков Дагестана?", options: ["Лакзанский", "Аварский", "Даргинский", "Табасаранский"], correct: 0 },
+                { text: "Какой союз сельских общин лезгин возглавляло селение Ахты?", options: ["Ахтыпаринское вольное общество", "Алтыпаринское", "Докузпаринское", "Курахский союз"], correct: 0 },
+                { text: "Кто возглавил антииранское восстание в Восточном Закавказье в начале XVIII века, объединив лезгин и другие народы?", options: ["Хаджи-Давуд Мюшкюрский", "Сурхай-хан Казикумухский", "Али-Султан Цахурский", "Ахмед-хан Кайтагский"], correct: 0 },
+                { text: "В каком году Россия и Турция подписали Стамбульский договор, касавшийся статуса Ширвана и Хаджи-Давуда?", options: ["1724", "1721", "1712", "1730"], correct: 0 },
+                { text: "Какое название носила газета на лезгинском языке, начавшая издаваться в 1928 году?", options: ["«Цlийи дуьнья» («Новый мир»)", "«Самур»", "«Коммунист»", "«Чирагъ»"], correct: 0 },
+                { text: "Как называется героический эпос лезгинского народа?", options: ["«Шарвили»", "«Нарты»", "«Давид Сасунский»", "«Алпамыш»"], correct: 0 },
+                { text: "Какой поэт XIX века считается классиком лезгинской литературы?", options: ["Етим Эмин", "Сулейман Стальский", "Гаджи Ахтынский", "Тагир Хрюкский"], correct: 0 },
+                { text: "Как называется традиционный лезгинский тонкий хлеб?", options: ["Хьаре", "Лаваш", "Чурек", "Мадаур"], correct: 0 }
+            ],
+            3: [
+                { text: "По мнению К. В. Тревер, где обитали упоминаемые рядом с гелами леги?", options: ["В горных районах бассейна р. Самура, севернее удинов и албанов", "В низовьях Куры", "На территории современной Грузии", "В Прикаспийской низменности"], correct: 0 },
+                { text: "Какой исследователь обнаружил свыше 100 общих корней между хуррито-урартскими и нахско-дагестанскими языками?", options: ["И. Дьяконов и С. Старостин", "Е. А. Бокарёв", "З. К. Тарланов", "Х. Х. Рамазанов и А. Р. Шихсаидов"], correct: 0 },
+                { text: "Согласно Л. И. Лаврову, кого арабские авторы IX–X веков называли «гумиками»?", options: ["Лакцев", "Лезгин", "Аварцев", "Даргинцев"], correct: 0 },
+                { text: "Какой дагестанский учёный, лезгин по происхождению, отмечал: «...остальные мусульмане называются лезгинами, и все их языки называются лезгинскими языками»?", options: ["Гасан Алкадари", "Етим Эмин", "Саид из Кочхюра", "Тагир Хрюкский"], correct: 0 },
+                { text: "Кто из лезгинских поэтов работал в Баку на заработках и стал первым поэтом-пролетарием в дагестанской литературе?", options: ["Гаджи Ахтынский", "Етим Эмин", "Тагир Хрюкский", "Саид из Кочхюра"], correct: 0 },
+                { text: "В каком году был создан лезгинский национальный центр «Самур» в Азербайджане?", options: ["В конце 1980-х – начале 1990-х", "1996", "1998", "2003"], correct: 0 },
+                { text: "Какая гаплогруппа преобладает у лезгин согласно генетическим исследованиям?", options: ["J1 (44—63 %)", "R1a (30—40 %)", "E1b1b (25 %)", "N1c (15 %)"], correct: 0 },
+                { text: "Какой процент лезгинского населения составляют шииты (джафаритский мазхаб) в Дагестане?", options: ["0,4 %", "5 %", "12 %", "25 %"], correct: 0 },
+                { text: "Какое селение в Дагестане является единственным, где лезгины исповедуют шиизм?", options: ["Мискинджа", "Ахты", "Курах", "Хрюг"], correct: 0 },
+                { text: "Сколько лезгин проживало в Республике Дагестан по переписи 2021 года?", options: ["416 746", "385 240", "488 608", "336 698"], correct: 0 },
+                { text: "Как называется священная гора у лезгин, место паломничества?", options: ["Шалбуздаг (Эренлар)", "Эльбрус", "Казбек", "Базардюзю"], correct: 0 },
+                { text: "В каком году Кюринское ханство было ликвидировано и преобразовано в Кюринский округ?", options: ["1864", "1812", "1839", "1877"], correct: 0 }
+            ]
+        };
+
+        // ==================== ЛОГИКА ВИКТОРИНЫ ====================
+        let currentLevel = 1;
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        const levelNames = {
+            1: "Уровень 1 — базовый",
+            2: "Уровень 2 — средний",
+            3: "Уровень 3 — сложный"
+        };
+
+        const mainMenu = document.getElementById('mainMenu');
+        const quizScreen = document.getElementById('quizScreen');
+        const questionText = document.getElementById('questionText');
+        const questionHint = document.getElementById('questionHint');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const feedbackMessage = document.getElementById('feedbackMessage');
+        const nextBtn = document.getElementById('nextBtn');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const resultMessage = document.getElementById('resultMessage');
+        const quizContent = document.getElementById('quizContent');
+        const backBtn = document.getElementById('backBtn');
+
+        function shuffleArray(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        document.querySelectorAll('.menu-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const level = parseInt(btn.dataset.level);
+                startLevel(level);
+            });
+        });
+
+        backBtn.addEventListener('click', () => {
+            quizScreen.style.display = 'none';
+            mainMenu.style.display = 'block';
+            mainMenu.classList.add('fade-in-up');
+        });
+
+        function startLevel(level) {
+            currentLevel = level;
+            currentQuestionIndex = 0;
+            score = 0;
+            answered = false;
+
+            mainMenu.style.display = 'none';
+            quizScreen.style.display = 'block';
+            quizScreen.classList.add('fade-in');
+            quizContent.classList.remove('hidden');
+            resultMessage.classList.add('hidden');
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const levelQuestions = questions[currentLevel];
+            if (!levelQuestions || currentQuestionIndex >= levelQuestions.length) {
+                showResult();
+                return;
+            }
+
+            const q = levelQuestions[currentQuestionIndex];
+            answered = false;
+            nextBtn.disabled = true;
+            feedbackMessage.classList.add('hidden');
+            feedbackMessage.textContent = '';
+
+            questionText.textContent = q.text;
+            questionHint.textContent = `Вопрос ${currentQuestionIndex + 1} из ${levelQuestions.length}`;
+
+            const originalOptions = q.options.map((opt, idx) => ({
+                text: opt,
+                isCorrect: idx === q.correct
+            }));
+
+            const shuffled = shuffleArray(originalOptions);
+            q._currentCorrectIndex = shuffled.findIndex(o => o.isCorrect);
+
+            optionsContainer.innerHTML = '';
+            shuffled.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt.text;
+                btn.dataset.index = idx;
+                btn.addEventListener('click', () => selectOption(idx));
+                optionsContainer.appendChild(btn);
+            });
+
+            levelDisplay.textContent = levelNames[currentLevel];
+            scoreDisplay.textContent = `Счёт: ${score} / ${levelQuestions.length}`;
+            nextBtn.textContent = (currentQuestionIndex === levelQuestions.length - 1) ? 'Завершить уровень' : 'Следующий вопрос';
+        }
+
+        function selectOption(selectedIdx) {
+            if (answered) return;
+            const levelQuestions = questions[currentLevel];
+            const q = levelQuestions[currentQuestionIndex];
+            const correctIdx = q._currentCorrectIndex;
+
+            const allOptions = document.querySelectorAll('.option-btn');
+            allOptions.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === correctIdx) {
+                    btn.classList.add('correct');
+                } else if (idx === selectedIdx && idx !== correctIdx) {
+                    btn.classList.add('wrong');
+                }
+            });
+
+            answered = true;
+            feedbackMessage.classList.remove('hidden');
+
+            if (selectedIdx === correctIdx) {
+                score++;
+                feedbackMessage.textContent = 'Верно';
+                feedbackMessage.style.background = 'rgba(30, 90, 70, 0.65)';
+                feedbackMessage.style.color = '#b0ffd8';
+                feedbackMessage.style.borderColor = 'rgba(110, 220, 168, 0.5)';
+            } else {
+                const correctText = allOptions[correctIdx].textContent;
+                feedbackMessage.textContent = `Неверно. Правильный ответ: ${correctText}`;
+                feedbackMessage.style.background = 'rgba(90, 30, 40, 0.65)';
+                feedbackMessage.style.color = '#ffb0c0';
+                feedbackMessage.style.borderColor = 'rgba(224, 110, 138, 0.5)';
+            }
+
+            scoreDisplay.textContent = `Счёт: ${score} / ${levelQuestions.length}`;
+            nextBtn.disabled = false;
+        }
+
+        nextBtn.addEventListener('click', () => {
+            if (!answered) return;
+            const levelQuestions = questions[currentLevel];
+            if (currentQuestionIndex + 1 < levelQuestions.length) {
+                currentQuestionIndex++;
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        });
+
+        function showResult() {
+            const levelQuestions = questions[currentLevel];
+            const total = levelQuestions.length;
+            const percent = Math.round((score / total) * 100);
+
+            quizContent.classList.add('hidden');
+            resultMessage.classList.remove('hidden');
+
+            let grade = '';
+            if (percent === 100) grade = 'Идеально! Ты знаток истории лезгин!';
+            else if (percent >= 80) grade = 'Отличный результат!';
+            else if (percent >= 50) grade = 'Неплохо, но можно углубиться.';
+            else grade = 'Попробуй ещё раз, история ждёт!';
+
+            resultMessage.innerHTML = `
+                <div>Вы завершили: <strong>${levelNames[currentLevel]}</strong></div>
+                <div class="score-big">${score} / ${total}</div>
+                <div class="grade-text">${grade}</div>
+                <button class="restart-level-btn" id="restartLevelBtn">Пройти уровень заново</button>
+            `;
+
+            document.getElementById('restartLevelBtn').addEventListener('click', () => {
+                startLevel(currentLevel);
+            });
+        }
+    </script>
+</body>
+</html>
